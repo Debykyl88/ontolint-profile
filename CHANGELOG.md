@@ -14,6 +14,8 @@ output schema; the schema version is recorded in every profile as `context.schem
 
 ### Fixed
 
+- **`graph.named_graph_count` excludes the default graph in TriG, N-Quads and TriX files (#66).** Its triples still contribute to the union and to provenance. When the default graph holds triples, this count is one lower than in a 0.3.0 profile of the same file. The schema version stays `3`.
+
 - **An `xsd:boolean` with surrounding XML whitespace (space, tab, line feed, carriage return) is no longer reported as invalid (#56).** `" true "^^xsd:boolean` is left out of `semantic.literals.invalid_lexical_form_count`, its rate and samples, and of `declared_range_conformance.ill_formed`, and it now satisfies a range of `xsd:boolean` in `semantic.domain_range`. This holds where the text is read as written (files, the command line, the bundled SPARQL adapter). A graph the caller parsed with rdflib's default normalization holds `"false"` for it, so it is still counted. Only the validity check changes: rdflib still gives a padded `true` the value false. The schema version is still `3` and `diff` does not see the difference, so on such data a fall in the invalid rate against a 0.3.0 baseline comes from this fix, not from the data.
 
 ## [0.3.0] - 2026-12-26

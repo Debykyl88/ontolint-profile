@@ -116,6 +116,18 @@ def test_named_graph_count_scope_and_provenance_section(files: dict[str, Path]) 
     assert plain["provenance"] is None
 
 
+@pytest.mark.parametrize(("named", "count"), [("", 0), (f"<{G_CRM}> {{ e:y a e:B . }}", 1)])
+def test_default_graph_contributes_to_union_and_provenance_but_is_not_named(
+    files: dict[str, Path], named: str, count: int
+) -> None:
+    files["trig"].write_text(PREFIXES + "e:x a e:A .\n" + named, encoding="utf-8")
+    profile = profile_files(files["onto"], files["trig"])
+    assert profile["graph"]["named_graph_count"] == count
+    assert profile["graph"]["triples"] == count + 1
+    assert profile["provenance"]["graph_count"] == count + 1
+    assert "default" in profile["provenance"]["graphs"]
+
+
 def test_identity_section_is_absent_unless_requested(files: dict[str, Path]) -> None:
     assert profile_files(files["onto"], files["ttl"])["identity"] is None
     out = profile_files(files["onto"], files["ttl"], options=ProfileOptions(identity=IdentityConfig()))
