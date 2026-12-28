@@ -228,6 +228,10 @@ def profile_files_as_profile(
     ontology = _load(ontology_path, options.ontology_base_iri)
     data = _load_data(data_path, options.data_base_iri)
     dataset = data[1]
+    named_graph_count = 1
+    if dataset is not None:
+        default_id = dataset.default_graph.identifier
+        named_graph_count = sum(1 for graph in dataset.graphs() if graph.identifier != default_id and len(graph))
     context = _context(
         ontology[1],
         data[2],
@@ -235,7 +239,7 @@ def profile_files_as_profile(
         options,
         named_graph_scope="named_graphs" if dataset is not None else "single_graph",
         input_inference=options.input_inference or "unknown",
-        named_graph_count=sum(1 for named in dataset.graphs() if len(named)) if dataset is not None else 1,
+        named_graph_count=named_graph_count,
     )
     return _assemble(ontology, data, context, options, exact=True)
 
