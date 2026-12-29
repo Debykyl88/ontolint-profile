@@ -54,6 +54,12 @@ ontolint-profile regression p1.json p2.json p3.json
 Other useful options: `--format text` for a short summary, `--no-terms` to omit the per-term inventory while
 keeping aggregates, `--distribution-limit N` to keep more or fewer entries in the per-property, per-class degree,
 authority and rejection-reason distributions, `--include-deprecated` to count deprecated terms among the unused ones.
+Use `--abstract-term IRI` repeatedly to exclude abstract terms from adoption. Use the same term selection
+options for both profiles. A change to either option can alter the unused counts with no change to the data,
+so `diff` refuses to compare different recorded policies, or a known policy with an older profile that
+lacks the policy. Two older profiles without recorded policies remain comparable for backward compatibility,
+not because their policies are known to match. `diff --force` deliberately overrides the gate and may report
+eligibility-driven differences. Regenerate historical profiles with matching options for eligibility-sensitive comparisons.
 
 Exit codes: `0` success, `2` usage or input error (printed as `error: ...` on stderr), `3` `diff` found the two
 profiles not comparable.
