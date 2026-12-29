@@ -64,13 +64,35 @@ def check_comparable(before: Mapping[str, Any], after: Mapping[str, Any]) -> dic
     return {"comparable": not reasons, "reasons": sorted(reasons), "warnings": warnings}
 
 
+def _term_selection_reasons(before: object, after: object) -> set[str]:
+    """Explain a known policy change without printing an unbounded list of IRIs."""
+    reasons: set[str] = set()
+    if isinstance(before, Mapping) and isinstance(after, Mapping):
+        old_flag, new_flag = before.get("include_deprecated"), after.get("include_deprecated")
+        if isinstance(old_flag, bool) and isinstance(new_flag, bool) and old_flag != new_flag:
+            reasons.add("term_selection.include_deprecated differs")
+        old, new = before.get("abstract_terms"), after.get("abstract_terms")
+        if (
+            isinstance(old, list)
+            and isinstance(new, list)
+            and old != new
+            and all(isinstance(t, str) for terms in (old, new) for t in terms)
+        ):
+            old_terms, new_terms = set(old), set(new)
+            added, removed = len(new_terms - old_terms), len(old_terms - new_terms)
+            if added or removed:
+                reasons.add(f"term_selection.abstract_terms differs: {added} added, {removed} removed")
+    # Keep refusing unequal policies from hand-written or newer profiles.
+    return reasons or {"term_selection differs"}
+
+
 def _check_term_selection(
     before: Mapping[str, Any], after: Mapping[str, Any], reasons: set[str], warnings: list[str]
 ) -> None:
     """Older profiles cannot distinguish the default policy from a custom one."""
     if "term_selection" in before and "term_selection" in after:
         if before["term_selection"] != after["term_selection"]:
-            reasons.add("term_selection differs")
+            reasons.update(_term_selection_reasons(before["term_selection"], after["term_selection"]))
     elif "term_selection" in before or "term_selection" in after:
         reasons.add("term_selection missing from one profile")
         warnings.append("term_selection missing from one profile: term eligibility cannot be verified")

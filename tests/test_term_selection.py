@@ -20,21 +20,53 @@ def _profile(options: ProfileOptions) -> dict[str, Any]:
 
 
 @pytest.mark.parametrize(
-    ("options", "unused"),
+    ("options", "unused", "reason"),
     [
-        (ProfileOptions(abstract_terms=frozenset({str(EX.P)})), ()),
-        (ProfileOptions(include_deprecated=True), (str(EX.P), str(EX.Q))),
+        (
+            ProfileOptions(abstract_terms=frozenset({str(EX.P)})),
+            (),
+            "term_selection.abstract_terms differs: 1 added, 0 removed",
+        ),
+        (
+            ProfileOptions(include_deprecated=True),
+            (str(EX.P), str(EX.Q)),
+            "term_selection.include_deprecated differs",
+        ),
     ],
 )
-def test_term_policy_changes_are_not_data_changes(options: ProfileOptions, unused: tuple[str, ...]) -> None:
+def test_term_policy_changes_are_not_data_changes(
+    options: ProfileOptions, unused: tuple[str, ...], reason: str
+) -> None:
     before, after = _profile(ProfileOptions()), _profile(options)
     assert before["unused_classes"] == (str(EX.P),)
     assert after["unused_classes"] == unused
     result = diff_profiles(before, after)
     assert not result["comparable"]
     assert result["changes"] is None
-    assert result["reasons"] == ["term_selection differs"]
+    assert result["reasons"] == [reason]
     assert diff_profiles(before, after, force=True)["forced"]
+
+
+def test_term_selection_reports_both_changes_without_listing_iris() -> None:
+    before = _profile(ProfileOptions(abstract_terms=frozenset({str(EX.P), str(EX.Q)})))
+    after = _profile(
+        ProfileOptions(abstract_terms=frozenset({str(EX.Q), str(EX.R), str(EX.S)}), include_deprecated=True)
+    )
+    assert diff_profiles(before, after)["reasons"] == [
+        "term_selection.abstract_terms differs: 2 added, 1 removed",
+        "term_selection.include_deprecated differs",
+    ]
+    assert diff_profiles(after, before, force=True)["reasons"] == [
+        "term_selection.abstract_terms differs: 1 added, 2 removed",
+        "term_selection.include_deprecated differs",
+    ]
+
+
+@pytest.mark.parametrize("policy", [None, {"future_option": True}, {"abstract_terms": [{}]}])
+def test_unrecognized_term_selection_still_blocks_comparison(policy: object) -> None:
+    before, after = _profile(ProfileOptions()), _profile(ProfileOptions())
+    after["context"]["term_selection"] = policy
+    assert diff_profiles(before, after) == {"comparable": False, "reasons": ["term_selection differs"], "changes": None}
 
 
 def test_cli_records_sorted_unique_terms_even_without_inventory(
